@@ -1,0 +1,17 @@
+{
+  "name": "training-management",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx --watch src/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.11.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
