@@ -1,71 +1,96 @@
-import "dotenv/config"
+import "dotenv/config";
 
 import fastifyCors from "@fastify/cors";
 import fastifySwagger from "@fastify/swagger";
-import fastifySwaggerUi from "@fastify/swagger-ui";
-import Fastify from 'fastify'
-import { jsonSchemaTransform, serializerCompiler, validatorCompiler, ZodTypeProvider } from 'fastify-type-provider-zod';
+import fastifyApiReference from "@scalar/fastify-api-reference";
+import Fastify from "fastify";
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  ZodTypeProvider,
+} from "fastify-type-provider-zod";
 import z from "zod";
 
 import { auth } from "./lib/auth.js";
 
-
 const app = Fastify({
-  logger: true
-})
+  logger: true,
+});
 
-// Add schema validator and serializer
 app.setValidatorCompiler(validatorCompiler);
 app.setSerializerCompiler(serializerCompiler);
 
 await app.register(fastifySwagger, {
   openapi: {
     info: {
-      title: 'Training Management API',
-      description: 'API for training management system',
-      version: '1.0.0',
+      title: "Bootcamp Treinos API",
+      description: "API para o bootcamp de treinos do FSC",
+      version: "1.0.0",
     },
     servers: [
-        {
-            description: "Local development server",
-            url: "http://localhost:3000"
-        }
+      {
+        description: "Localhost",
+        url: "http://localhost:8081",
+      },
     ],
   },
   transform: jsonSchemaTransform,
 });
 
-// this will be the documentation page for our API, it will be available at http://localhost:3000/docs
-await app.register(fastifySwaggerUi, {
-  routePrefix: '/docs',
-});
-
 await app.register(fastifyCors, {
   origin: ["http://localhost:3000"],
   credentials: true,
-})
+});
 
-// Declare a route
+await app.register(fastifyApiReference, {
+  routePrefix: "/docs",
+  configuration: {
+    sources: [
+      {
+        title: "Bootcamp Treinos API",
+        slug: "bootcamp-treinos-api",
+        url: "/swagger.json",
+      },
+      {
+        title: "Auth API",
+        slug: "auth-api",
+        url: "/api/auth/open-api/generate-schema",
+      },
+    ],
+  },
+});
+
 app.withTypeProvider<ZodTypeProvider>().route({
-  method: 'GET',
-  url: '/',
+  method: "GET",
+  url: "/swagger.json",
   schema: {
-    description: "Hello World",
-    tags: ["Hello"],
+    hide: true,
+  },
+  handler: async () => {
+    return app.swagger();
+  },
+});
+
+app.withTypeProvider<ZodTypeProvider>().route({
+  method: "GET",
+  url: "/",
+  schema: {
+    description: "Hello world",
+    tags: ["Hello World"],
     response: {
-        200: z.object({
-            message: z.string()
-        })
-    }
+      200: z.object({
+        message: z.string(),
+      }),
+    },
   },
   handler: () => {
     return {
-        message: "Hello World"
-    }
-  }
+      message: "Hello World",
+    };
+  },
 });
 
-// Register authentication endpoint
 app.route({
   method: ["GET", "POST"],
   url: "/api/auth/*",
@@ -73,7 +98,7 @@ app.route({
     try {
       // Construct request URL
       const url = new URL(request.url, `http://${request.headers.host}`);
-      
+
       // Convert Fastify headers to standard Headers object
       const headers = new Headers();
       Object.entries(request.headers).forEach(([key, value]) => {
@@ -93,19 +118,17 @@ app.route({
       reply.send(response.body ? await response.text() : null);
     } catch (error) {
       app.log.error(error);
-      reply.status(500).send({ 
+      reply.status(500).send({
         error: "Internal authentication error",
-        code: "AUTH_FAILURE"
+        code: "AUTH_FAILURE",
       });
     }
-  }
+  },
 });
 
-
-// Run the server!
 try {
-  await app.listen({ port: Number(process.env.PORT) || 3000 })
+  await app.listen({ port: Number(process.env.PORT) || 8081 });
 } catch (err) {
-  app.log.error(err)
-  process.exit(1)
+  app.log.error(err);
+  process.exit(1);
 }
